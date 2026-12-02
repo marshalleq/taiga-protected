@@ -4,11 +4,8 @@
 #
 # Copyright (c) 2021-present Kaleidos INC
 
-FROM python:3.11-slim
-LABEL maintainer="support@taiga.io"
-
-# Avoid prompting for configuration
-ENV DEBIAN_FRONTEND=noninteractive
+FROM python:3.13-slim
+LABEL org.opencontainers.image.source="https://github.com/marshalleq/taiga-protected"
 
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -24,32 +21,19 @@ WORKDIR /taiga-protected
 
 RUN set -eux; \
     apt-get update; \
-    # install system dependencies
-    apt-get install -y --no-install-recommends \
-       build-essential \
-       ca-certificates \
-       gosu \
-       git; \
-    # install Taiga protected dependencies
-    python -m pip install --upgrade pip; \
-    python -m pip install wheel; \
+    apt-get upgrade -y; \
+    apt-get install -y --no-install-recommends ca-certificates gosu; \
     python -m pip install -r requirements.txt; \
     chmod +x docker/entrypoint.sh; \
     #  create taiga group and user to use it and give permissions over the code (in entrypoint)
     groupadd --system taiga --gid=999; \
     useradd --system --no-create-home --gid taiga --uid=999 --shell=/bin/bash taiga; \
     chown -R taiga:taiga /taiga-protected; \
-    # remove unneeded files and packages
-    apt-get purge -y \
-       build-essential \
-       git; \
-    apt-get autoremove -y; \
-    rm -rf /var/lib/apt/lists/*; \
-    rm -rf /root/.cache; \
-    # clean taiga protected
-    rm requirements.txt; \
-    find . -name '__pycache__' -exec rm -r '{}' +; \
-    find . -name '*pyc' -exec rm -r '{}' +
+    # pip is only needed to install the dependencies
+    python -m pip uninstall -y pip; \
+    /usr/local/bin/python -m pip uninstall -y pip; \
+    rm -rf /var/lib/apt/lists/* /root/.cache; \
+    rm requirements.txt requirements-dev.txt
 
 EXPOSE 8003
 ENTRYPOINT ["./docker/entrypoint.sh"]

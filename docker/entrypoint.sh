@@ -18,6 +18,7 @@ echo Starting Taiga Protected
 
 exec gosu taiga gunicorn server:app \
     --name taiga_protected \
+    --no-control-socket \
     --bind 0.0.0.0:8003 \
     --workers 4 \
     --worker-tmp-dir /dev/shm \
